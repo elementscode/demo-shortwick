@@ -281,13 +281,13 @@ function hostOnly(origin: string): string {
         </Tabs>
       </CardAction>
       <CardContent>
-        <BarChart data={series(facts, range.value).map((d) => ({ ...d }))}
+        <BarChart data={series(facts, range.value)}
                   config={CLICKS_CHART}
                   x="day"
                   class="clicks-chart"
                   label={`Clicks per day over the last ${range.value} days`}
                   valueAxis={{ tickCount: 3, allowDecimals: false, tickFormatter: (v) => formatCount(Number(v)) }}
-                  categoryAxis={{ minTickGap: 24, tickFormatter: (v) => dayTick(String(v), facts, range.value) }}
+                  categoryAxis={{ tickFormatter: (v) => dayTick(String(v), facts, range.value) }}
                   tooltip={{ labelFormatter: (label) => dayLabel(String(label)) }} />
       </CardContent>
     </Card>
