@@ -1,6 +1,7 @@
 import "./style.css";
 import { session, redirect } from "@elements/app";
 import { signout } from "#app/shared/services/auth";
+import { Button } from "@elements/ui/button";
 
 function onSignout() {
   signout();
@@ -26,7 +27,7 @@ function onSignout() {
 
         <div e:if={session.isLoggedIn()} class="app-user row">
           <span class="app-user-name">{session.get("userName")}</span>
-          <button class="is-ghost is-sm" onclick={() => onSignout()}>Sign out</button>
+          <Button variant="ghost" size="sm" onclick={() => onSignout()}>Sign out</Button>
         </div>
       </div>
     </header>
