@@ -126,7 +126,7 @@
 
 .share-track {
   height: 6px;
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-full);
   background: var(--bg-muted);
   overflow: hidden;
 }

@@ -12,7 +12,7 @@
 }
 
 .demo-login + .demo-login {
-  border-top: 1px solid var(--rule-soft, var(--rule));
+  border-top: 1px solid var(--rule-soft);
 }
 
 .demo-login-who {
