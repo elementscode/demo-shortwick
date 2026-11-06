@@ -4,6 +4,8 @@
 
 > Shortwick is a full-stack app built with Claude Code on Elements.
 
+Shortwick uses the `coder` theme from @elements/ui.
+
 Short links with custom back-halves and expiry dates, instant redirects, live click counts, referrer, country and device breakdowns, tags, search and QR codes.
 
 [Run this app on your machine](https://elements.dev/demos/01a0f42d-7038-7412-a214-9445b53b37d5). Use this demo as inspiration, or as the starting point for your own app. Your agent creates a new app with this one as the scaffold, and you prompt it to add whatever features you want.
