@@ -2,6 +2,15 @@ import "./style.css";
 import { LiveView, ValidationError } from "@elements/app";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
 import { AppShell } from "#app/shared/templates/app-shell";
+import { Badge } from "@elements/ui/badge";
+import { Button } from "@elements/ui/button";
+import { Card, CardContent, CardFooter } from "@elements/ui/card";
+import { DatePicker } from "@elements/ui/date-picker";
+import { Empty, EmptyContent } from "@elements/ui/empty";
+import { Field, FieldLabel } from "@elements/ui/field";
+import { Input } from "@elements/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupText } from "@elements/ui/input-group";
+import { Tabs, TabsList, TabsTrigger } from "@elements/ui/tabs";
 import { Link, LinkStatus, linkStatus, normalizeUrl, parseTags, randomSlug, slugError } from "#app/shared/services/links";
 import { compactCount, displayUrl, endOfDay, formatCount, shortDate, timeAgo, titleFor } from "#app/shared/services/format";
 
@@ -189,111 +198,92 @@ function bumped(link: Link): boolean {
             <h1>Links</h1>
             <p>Shorten, share, and watch the clicks come in.</p>
           </div>
-          <span class="pill is-success live-pill"><span class="pill-dot"></span>Live</span>
+          <Badge variant="success" dot class="live-pill">Live</Badge>
         </div>
 
         <div class="stats">
-          <div class="card stat">
-            <div class="card-body">
+          <Card class="stat">
+            <CardContent>
               <span class="stat-label">Total clicks</span>
               <span class="stat-value">{formatCount(totalClicks(links))}</span>
               <span class="stat-note">across {links.length} links</span>
-            </div>
-          </div>
-          <div class="card stat">
-            <div class="card-body">
+            </CardContent>
+          </Card>
+          <Card class="stat">
+            <CardContent>
               <span class="stat-label">Live links</span>
               <span class="stat-value">{statusTabs(links)[1].count}</span>
               <span class="stat-note">{statusTabs(links)[2].count} off, {statusTabs(links)[3].count} expired</span>
-            </div>
-          </div>
-          <div class="card stat">
-            <div class="card-body">
+            </CardContent>
+          </Card>
+          <Card class="stat">
+            <CardContent>
               <span class="stat-label">Most clicked</span>
               <span class="stat-value is-text truncate">{topLink(links)?.title ?? "Nothing yet"}</span>
               <span class="stat-note">{topLink(links) ? `${formatCount(topLink(links)!.clicks)} clicks` : "Share a link to start"}</span>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         </div>
 
-        <div class="card">
-          <div class="card-body">
+        <Card>
+          <CardContent>
             <form class="stack" onsubmit={() => onShorten(links, form)}>
-              <div class="shorten-main">
-                <div class="field">
-                  <label for="url">Long URL</label>
-                  <input id="url"
+              <Field label="Long URL" error={form.errors.url ?? ""}>
+                <div class="shorten-row">
+                  <Input value={form.url}
                          name="url"
-                         type="text"
-                         inputmode="url"
-                         autocapitalize="none"
-                         spellcheck={false}
                          placeholder="https://example.com/a/very/long/page"
-                         class={[form.errors.url && "is-error"]}
-                         value={form.url}>
+                         attrs={{ id: "url", inputmode: "url", autocapitalize: "none", spellcheck: "false" }} />
+                  <Button type="submit" variant="primary">Shorten</Button>
                 </div>
-                <button type="submit" class="is-primary">Shorten</button>
-              </div>
-              <p e:if={form.errors.url} class="error" role="alert">{form.errors.url}</p>
+              </Field>
 
               <div class="shorten-extra">
-                <div class="field">
-                  <label for="slug">Custom back-half <span class="text-ink-dim">(optional)</span></label>
-                  <div class="slug-input">
-                    <span class="slug-prefix">{hostOnly(origin)}/</span>
-                    <input id="slug"
+                <Field error={form.errors.slug ?? ""}>
+                  <FieldLabel>Custom back-half <span class="text-ink-dim">(optional)</span></FieldLabel>
+                  <InputGroup>
+                    <Input value={form.slug}
                            name="slug"
-                           autocapitalize="none"
-                           spellcheck={false}
                            placeholder="random"
-                           class={[form.errors.slug && "is-error"]}
-                           value={form.slug}>
-                  </div>
-                  <p e:if={form.errors.slug} class="error">{form.errors.slug}</p>
-                </div>
+                           attrs={{ id: "slug", autocapitalize: "none", spellcheck: "false" }} />
+                    <InputGroupAddon><InputGroupText class="slug-prefix">{hostOnly(origin)}/</InputGroupText></InputGroupAddon>
+                  </InputGroup>
+                </Field>
 
-                <div class="field">
-                  <label for="tags">Tags <span class="text-ink-dim">(comma separated)</span></label>
-                  <input id="tags" name="tags" placeholder="launch, blog" value={form.tags}>
-                </div>
+                <Field>
+                  <FieldLabel>Tags <span class="text-ink-dim">(comma separated)</span></FieldLabel>
+                  <Input value={form.tags} name="tags" placeholder="launch, blog" attrs={{ id: "tags" }} />
+                </Field>
 
-                <div class="field">
-                  <label for="expires">Expires <span class="text-ink-dim">(optional)</span></label>
-                  <input id="expires"
-                         name="expires"
-                         type="date"
-                         class={[form.errors.expires && "is-error"]}
-                         value={form.expires}>
-                  <p e:if={form.errors.expires} class="error">{form.errors.expires}</p>
-                </div>
+                <Field error={form.errors.expires ?? ""}>
+                  <FieldLabel>Expires <span class="text-ink-dim">(optional)</span></FieldLabel>
+                  <DatePicker value={form.expires} name="expires" block attrs={{ id: "expires" }} />
+                </Field>
               </div>
             </form>
-          </div>
+          </CardContent>
 
-          <div e:if={form.created} class="card-foot">
+          <CardFooter e:if={form.created}>
             <div class="created row w-full">
               <span>Created <a class="created-link" href={`/${form.created}`} target="_blank" rel="noopener">{hostOnly(origin)}/{form.created}</a></span>
-              <button type="button" class="is-sm" onclick={() => copyText(`${origin}/${form.created}`, createdCopy)}>
+              <Button size="sm" onclick={() => copyText(`${origin}/${form.created}`, createdCopy)}>
                 {createdCopy.copied ? "Copied" : "Copy"}
-              </button>
+              </Button>
             </div>
-          </div>
-        </div>
+          </CardFooter>
+        </Card>
 
         <div class="stack is-md">
           <div class="toolbar cluster">
-            <div class="tabs">
-              <div class="tab-list">
-                <button e:for={tab of statusTabs(links)}
-                        type="button"
-                        class={["tab", filters.status === tab.id && "is-active"]}
-                        onclick={() => filters.status = tab.id}>
+            <Tabs value={filters.status} onValueChange={(v) => filters.status = v as Filters["status"]}>
+              <TabsList label="Link status">
+                <TabsTrigger e:for={tab of statusTabs(links)} value={tab.id}>
                   {tab.label} <span class="text-ink-dim tabular">{tab.count}</span>
-                </button>
-              </div>
-            </div>
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
 
-            <input type="search" placeholder="Search links" aria-label="Search links" value={filters.q}>
+            <Input type="search" class="search" placeholder="Search links" value={filters.q} attrs={{ "aria-label": "Search links" }} />
           </div>
 
           <div e:if={tagCounts(links).length > 0} class="tag-filter cluster">
@@ -308,13 +298,19 @@ function bumped(link: Link): boolean {
             </button>
           </div>
 
-          <div class="card">
+          <Card>
             <ul e:if={visible(links, filters).length > 0} class="link-list">
               <LinkRow e:for={link of visible(links, filters)} {link} {links} {origin} />
             </ul>
-            <div e:elseif={links.length === 0} class="empty">No links yet. Paste a long URL above to make your first.</div>
-            <div e:else class="empty">No links match. <button type="button" class="is-ghost is-sm" onclick={() => { filters.q = ""; filters.tag = ""; filters.status = "all"; }}>Clear filters</button></div>
-          </div>
+            <Empty e:elseif={links.length === 0}
+                   title="No links yet"
+                   description="Paste a long URL above to make your first." />
+            <Empty e:else title="No links match">
+              <EmptyContent>
+                <Button variant="link" size="sm" onclick={() => { filters.q = ""; filters.tag = ""; filters.status = "all"; }}>Clear filters</Button>
+              </EmptyContent>
+            </Empty>
+          </Card>
         </div>
       </div>
     </AppShell>
@@ -331,18 +327,18 @@ function bumped(link: Link): boolean {
     <div class="link-main">
       <div class="link-title row">
         <a class="truncate" href={`/links/${link.id}`}>{link.title}</a>
-        <span e:if={linkStatus(link) === "off"} class="pill">Off</span>
-        <span e:if={linkStatus(link) === "expired"} class="pill is-warning">Expired</span>
+        <Badge e:if={linkStatus(link) === "off"} variant="secondary">Off</Badge>
+        <Badge e:if={linkStatus(link) === "expired"} variant="warning">Expired</Badge>
       </div>
       <div class="link-short row">
         <a href={`/${link.slug}`} target="_blank" rel="noopener">{hostOnly(origin)}/{link.slug}</a>
-        <button type="button" class="is-ghost is-sm" onclick={() => copyText(`${origin}/${link.slug}`, copy)}>
+        <Button variant="link" size="sm" onclick={() => copyText(`${origin}/${link.slug}`, copy)}>
           {copy.copied ? "Copied" : "Copy"}
-        </button>
+        </Button>
       </div>
       <div class="link-dest truncate">{displayUrl(link.url)}</div>
       <div class="link-meta cluster">
-        <span e:for={tag of link.tags.map((t) => ({ id: t, t }))} class="pill">#{tag.t}</span>
+        <Badge e:for={tag of link.tags.map((t) => ({ id: t, t }))} variant="secondary">#{tag.t}</Badge>
         <span>Created {shortDate(link.createdAt)}</span>
         <span e:if={link.expiresAt && linkStatus(link) !== "expired"} class="meta-more">Expires {shortDate(link.expiresAt)}</span>
         <span class="meta-more">Last click {timeAgo(link.lastClickedAt)}</span>
@@ -355,8 +351,8 @@ function bumped(link: Link): boolean {
     </div>
 
     <div class="link-actions row">
-      <button type="button" class="is-sm" onclick={() => onToggle(links, link)}>{link.enabled ? "Turn off" : "Turn on"}</button>
-      <a class="button is-sm is-primary" href={`/links/${link.id}`}>Analytics</a>
+      <Button size="sm" onclick={() => onToggle(links, link)}>{link.enabled ? "Turn off" : "Turn on"}</Button>
+      <Button size="sm" variant="primary" href={`/links/${link.id}`}>Analytics</Button>
     </div>
   </li>
 </LinkRow>
