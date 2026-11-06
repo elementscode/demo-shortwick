@@ -1,5 +1,5 @@
 import { test, equal } from "@elements/app";
-import { Fact, addClick, days, niceMax, series, top } from "./analytics";
+import { Fact, addClick, days, series, top } from "./analytics";
 
 const NOW = Date.parse("2026-09-30T12:00:00Z");
 
@@ -49,9 +49,5 @@ test("analytics", () => {
     equal(local.length, 3);
     equal(local[0].n, 2);
     equal(local.find((f) => f.kind === "country")?.key, "SE");
-  });
-
-  test("niceMax is even and at least the peak", () => {
-    equal([0, 3, 7, 10, 11, 22, 43, 99, 130].map(niceMax), [4, 4, 8, 10, 12, 24, 50, 100, 160]);
   });
 });

@@ -3,6 +3,18 @@ import { LiveView, ValidationError, raw, redirect } from "@elements/app";
 import type { Listener } from "@elements/app";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
 import { AppShell } from "#app/shared/templates/app-shell";
+import { Alert } from "@elements/ui/alert";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogFooter } from "@elements/ui/alert-dialog";
+import { Badge } from "@elements/ui/badge";
+import { Button } from "@elements/ui/button";
+import { Card, CardAction, CardContent, CardFooter } from "@elements/ui/card";
+import type { ChartConfig } from "@elements/ui/chart";
+import { BarChart } from "@elements/ui/chart-bar";
+import { DatePicker } from "@elements/ui/date-picker";
+import { Empty } from "@elements/ui/empty";
+import { Field, FieldGroup } from "@elements/ui/field";
+import { Input } from "@elements/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@elements/ui/tabs";
 import { ClickEvent, Link, linkStatus, normalizeUrl, parseTags } from "#app/shared/services/links";
 import {
   Dimension,
@@ -14,7 +26,6 @@ import {
   countryName,
   deviceName,
   flag,
-  niceMax,
   referrerName,
   series,
   top,
@@ -83,10 +94,6 @@ function onToggle(links: LiveView<Link>, link: Link) {
 }
 
 function onDelete(links: LiveView<Link>, link: Link) {
-  if (!confirm(`Delete ${link.slug} and its ${link.clicks} clicks? The short link will stop working.`)) {
-    return;
-  }
-
   links.delete(link);
   redirect("/");
 }
@@ -126,23 +133,14 @@ function dayLabel(day: string): string {
   return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
-function axisTicks(facts: Fact[], range: number): number[] {
-  let max = niceMax(Math.max(...series(facts, range).map((d) => d.n)));
+const CLICKS_CHART: ChartConfig = {
+  n: { label: "Clicks", color: "var(--accent)" },
+};
 
-  return [max, max / 2, 0];
-}
-
-function xLabels(facts: Fact[], range: number): { id: string; label: string }[] {
+function dayTick(day: string, facts: Fact[], range: number): string {
   let s = series(facts, range);
-  let picks = [0, Math.floor((s.length - 1) / 2), s.length - 1];
 
-  return picks.map((i) => ({ id: s[i].day, label: i === s.length - 1 ? "Today" : dayLabel(s[i].day) }));
-}
-
-function barHeight(n: number, facts: Fact[], range: number): string {
-  let max = axisTicks(facts, range)[0];
-
-  return `${(n / max) * 100}%`;
+  return day === s[s.length - 1].day ? "Today" : dayLabel(day);
 }
 
 function labelFor(kind: Dimension, key: string): string {
@@ -222,87 +220,77 @@ function hostOnly(origin: string): string {
         <div class="link-head-main">
           <div class="link-head-title cluster">
             <h1>{link.title}</h1>
-            <span e:if={linkStatus(link) === "live"} class="pill is-success"><span class="pill-dot"></span>Live</span>
-            <span e:elseif={linkStatus(link) === "off"} class="pill">Off</span>
-            <span e:else class="pill is-warning">Expired {shortDate(link.expiresAt)}</span>
+            <Badge e:if={linkStatus(link) === "live"} variant="success" dot>Live</Badge>
+            <Badge e:elseif={linkStatus(link) === "off"} variant="secondary">Off</Badge>
+            <Badge e:else variant="warning">Expired {shortDate(link.expiresAt)}</Badge>
           </div>
           <div class="short-line row">
             <a href={`/${link.slug}`} target="_blank" rel="noopener">{hostOnly(origin)}/{link.slug}</a>
-            <button type="button" class="is-ghost is-sm" onclick={() => copyText(`${origin}/${link.slug}`, copy)}>
+            <Button variant="link" size="sm" onclick={() => copyText(`${origin}/${link.slug}`, copy)}>
               {copy.copied ? "Copied" : "Copy"}
-            </button>
+            </Button>
           </div>
           <div class="dest-line truncate">→ <a href={link.url} target="_blank" rel="noopener">{displayUrl(link.url)}</a></div>
         </div>
 
         <div class="head-actions row">
-          <button type="button" onclick={() => onToggle(links, link)}>{link.enabled ? "Turn off" : "Turn on"}</button>
-          <button type="button" onclick={() => edit = startEdit(link)}>Edit</button>
-          <a class="button is-primary" href={`/links/${link.id}/qr.png`} download>Download QR</a>
+          <Button onclick={() => onToggle(links, link)}>{link.enabled ? "Turn off" : "Turn on"}</Button>
+          <Button onclick={() => edit = startEdit(link)}>Edit</Button>
+          <Button variant="primary" href={`/links/${link.id}/qr.png`} attrs={{ download: true }}>Download QR</Button>
         </div>
       </div>
     </div>
 
     <div class="tiles">
-      <div class="card tile">
-        <div class="card-body">
+      <Card class="tile">
+        <CardContent>
           <span class="tile-label">Clicks, last {range.value} days</span>
           <span class="tile-value">{formatCount(rangeTotal(facts, range.value))}</span>
           <span class="tile-note">since {dayLabel(series(facts, range.value)[0].day)}</span>
-        </div>
-      </div>
-      <div class="card tile">
-        <div class="card-body">
+        </CardContent>
+      </Card>
+      <Card class="tile">
+        <CardContent>
           <span class="tile-label">Daily average</span>
           <span class="tile-value">{(rangeTotal(facts, range.value) / range.value).toFixed(1)}</span>
           <span class="tile-note">over {range.value} days</span>
-        </div>
-      </div>
-      <div class="card tile">
-        <div class="card-body">
+        </CardContent>
+      </Card>
+      <Card class="tile">
+        <CardContent>
           <span class="tile-label">Best day</span>
           <span class="tile-value">{formatCount(bestDay(facts, range.value).n)}</span>
           <span class="tile-note">{bestDay(facts, range.value).n ? dayLabel(bestDay(facts, range.value).day) : "No clicks yet"}</span>
-        </div>
-      </div>
-      <div class="card tile">
-        <div class="card-body">
+        </CardContent>
+      </Card>
+      <Card class="tile">
+        <CardContent>
           <span class="tile-label">All-time clicks</span>
           <span class="tile-value">{formatCount(link.clicks)}</span>
           <span class="tile-note">last click {timeAgo(link.lastClickedAt, clock.now)}</span>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
 
-    <div class="card">
-      <div class="card-head chart-head row">
-        <h2>Clicks over time</h2>
-        <div class="tab-list">
-          <button e:for={r of RANGES.map((n) => ({ id: String(n), n }))}
-                  type="button"
-                  class={["tab", range.value === r.n && "is-active"]}
-                  onclick={() => range.value = r.n}>
-            {r.n}d
-          </button>
-        </div>
-      </div>
-      <div class="card-body">
-        <div class="chart">
-          <div class="chart-y" aria-hidden="true">
-            <span e:for={tick of axisTicks(facts, range.value).map((t, i) => ({ id: String(i), t }))}>{formatCount(tick.t)}</span>
-          </div>
-          <div class="chart-plot" role="img" aria-label={`Clicks per day over the last ${range.value} days`}>
-            <div e:for={d of series(facts, range.value)} class={["chart-col", d.n === 0 && "is-zero"]}>
-              <div class="chart-bar" style={{ height: barHeight(d.n, facts, range.value) }}></div>
-              <div class="chart-tip"><strong>{formatCount(d.n)}</strong> {d.n === 1 ? "click" : "clicks"} · {dayLabel(d.day)}</div>
-            </div>
-          </div>
-          <div class="chart-x" aria-hidden="true">
-            <span e:for={x of xLabels(facts, range.value)}>{x.label}</span>
-          </div>
-        </div>
-      </div>
-    </div>
+    <Card title="Clicks over time" level={2}>
+      <CardAction slot="action">
+        <Tabs value={String(range.value)} onValueChange={(v) => range.value = Number(v) as Range}>
+          <TabsList label="Range">
+            <TabsTrigger e:for={r of RANGES.map((n) => ({ id: String(n), n }))} value={r.id}>{r.n}d</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </CardAction>
+      <CardContent>
+        <BarChart data={series(facts, range.value).map((d) => ({ ...d }))}
+                  config={CLICKS_CHART}
+                  x="day"
+                  class="clicks-chart"
+                  label={`Clicks per day over the last ${range.value} days`}
+                  valueAxis={{ tickCount: 3, allowDecimals: false, tickFormatter: (v) => formatCount(Number(v)) }}
+                  categoryAxis={{ minTickGap: 24, tickFormatter: (v) => dayTick(String(v), facts, range.value) }}
+                  tooltip={{ labelFormatter: (label) => dayLabel(String(label)) }} />
+      </CardContent>
+    </Card>
 
     <div class="breakdowns">
       <Breakdown title="Top referrers" kind="referrer" rows={top(facts, "referrer", range.value)} />
@@ -311,11 +299,8 @@ function hostOnly(origin: string): string {
     </div>
 
     <div class="lower">
-      <div class="card">
-        <div class="card-head row chart-head">
-          <h2>Recent clicks</h2>
-          <span class="pill is-success"><span class="pill-dot"></span>Live</span>
-        </div>
+      <Card title="Recent clicks" level={2}>
+        <CardAction slot="action"><Badge variant="success" dot>Live</Badge></CardAction>
         <ul e:if={recent.length > 0} class="recent-list">
           <li e:for={c of recent} class={["recent-row", !shownAtLoad.has(c.id) && "is-new"]}>
             <span class="recent-when">{timeAgo(c.createdAt, clock.now)}</span>
@@ -324,72 +309,74 @@ function hostOnly(origin: string): string {
             <span class="recent-device">{deviceName(c.device)}</span>
           </li>
         </ul>
-        <div e:else class="empty-note">No clicks yet. Share {hostOnly(origin)}/{link.slug} and they will appear here as they happen.</div>
-      </div>
+        <Empty e:else
+               title="No clicks yet"
+               description={`Share ${hostOnly(origin)}/${link.slug} and they will appear here as they happen.`} />
+      </Card>
 
       <div class="side">
-        <div class="card">
-          <div class="card-head"><h2>QR code</h2></div>
-          <div class="card-body qr-body">
+        <Card title="QR code" level={2}>
+          <CardContent class="qr-body">
             <div class="qr-frame">{raw(qr)}</div>
-            <a class="button is-block" href={`/links/${link.id}/qr.png`} download>Download PNG</a>
-          </div>
-        </div>
+            <Button block href={`/links/${link.id}/qr.png`} attrs={{ download: true }}>Download PNG</Button>
+          </CardContent>
+        </Card>
 
-        <div e:if={!edit.open} class="card">
-          <div class="card-head row chart-head">
-            <h2>Settings</h2>
-            <button type="button" class="is-sm" onclick={() => edit = startEdit(link)}>Edit</button>
-          </div>
-          <div class="card-body">
+        <Card e:if={!edit.open} title="Settings" level={2}>
+          <CardAction slot="action">
+            <Button size="sm" onclick={() => edit = startEdit(link)}>Edit</Button>
+          </CardAction>
+          <CardContent>
             <dl class="settings-list">
               <div><dt>Destination</dt><dd>{displayUrl(link.url)}</dd></div>
               <div><dt>Tags</dt><dd>{link.tags.length ? link.tags.map((t) => `#${t}`).join(" ") : "None"}</dd></div>
               <div><dt>Expires</dt><dd>{link.expiresAt ? shortDate(link.expiresAt) : "Never"}</dd></div>
               <div><dt>Created</dt><dd>{shortDate(link.createdAt)}</dd></div>
             </dl>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
 
-        <div e:else class="card">
-          <div class="card-head"><h2>Edit link</h2></div>
+        <Card e:else title="Edit link" level={2}>
           <form onsubmit={() => onSave(links, link, edit)}>
-            <div class="card-body stack">
-              <p e:if={edit.error} class="error" role="alert">{edit.error}</p>
-              <div class="field">
-                <label for="edit-title">Title</label>
-                <input id="edit-title" value={edit.title}>
-              </div>
-              <div class="field">
-                <label for="edit-url">Destination</label>
-                <input id="edit-url" autocapitalize="none" spellcheck={false} value={edit.url}>
-              </div>
-              <div class="field">
-                <label for="edit-tags">Tags</label>
-                <input id="edit-tags" placeholder="launch, blog" value={edit.tags}>
-              </div>
-              <div class="field">
-                <label for="edit-expires">Expires</label>
-                <input id="edit-expires" type="date" value={edit.expires}>
-                <p class="hint">Leave empty to keep it working.</p>
-              </div>
-            </div>
-            <div class="card-foot">
-              <button type="button" class="is-ghost is-danger" onclick={() => onDelete(links, link)}>Delete</button>
-              <button type="button" class="is-ghost" onclick={() => edit.open = false}>Cancel</button>
-              <button type="submit" class="is-primary">Save</button>
-            </div>
+            <CardContent>
+              <FieldGroup>
+                <Alert e:if={edit.error} variant="danger" description={edit.error} />
+                <Field label="Title">
+                  <Input value={edit.title} />
+                </Field>
+                <Field label="Destination">
+                  <Input value={edit.url} attrs={{ autocapitalize: "none", spellcheck: "false" }} />
+                </Field>
+                <Field label="Tags">
+                  <Input value={edit.tags} placeholder="launch, blog" />
+                </Field>
+                <Field label="Expires" description="Leave empty to keep it working.">
+                  <DatePicker value={edit.expires} block />
+                </Field>
+              </FieldGroup>
+            </CardContent>
+            <CardFooter>
+              <AlertDialog title={`Delete ${link.slug} and its ${link.clicks} clicks?`}
+                           description="The short link will stop working.">
+                <Button slot="trigger" variant="danger">Delete</Button>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction variant="danger" onclick={() => onDelete(links, link)}>Delete</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialog>
+              <Button variant="ghost" onclick={() => edit.open = false}>Cancel</Button>
+              <Button type="submit" variant="primary">Save</Button>
+            </CardFooter>
           </form>
-        </div>
+        </Card>
       </div>
     </div>
   </div>
 </LinkAnalytics>
 
 <Breakdown (title: string, kind: Dimension, rows: Share[])>
-  <div class="card">
-    <div class="card-head"><h2>{title}</h2></div>
-    <div class="card-body">
+  <Card {title} level={2}>
+    <CardContent>
       <ul e:if={rows.length > 0} class="share-list">
         <li e:for={row of rows} class="share-row">
           <div class="share-top">
@@ -401,7 +388,7 @@ function hostOnly(origin: string): string {
           </div>
         </li>
       </ul>
-      <p e:else class="empty-note">No clicks in this range.</p>
-    </div>
-  </div>
+      <Empty e:else description="No clicks in this range." />
+    </CardContent>
+  </Card>
 </Breakdown>

@@ -91,25 +91,6 @@ export function addClick(facts: Fact[], click: ClickEvent) {
   }
 }
 
-/** An even axis top a little above the peak, so the midline is a whole number: 7 becomes 8, 22 becomes 24. */
-export function niceMax(peak: number): number {
-  for (let top of [4, 6, 8, 10]) {
-    if (peak <= top) {
-      return top;
-    }
-  }
-
-  let magnitude = 10 ** Math.floor(Math.log10(peak));
-
-  for (let step of [1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10]) {
-    if (step * magnitude >= peak) {
-      return step * magnitude;
-    }
-  }
-
-  return 10 * magnitude;
-}
-
 const REGIONS = new Intl.DisplayNames(["en"], { type: "region" });
 
 export function countryName(code: string): string {
