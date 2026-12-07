@@ -1,4 +1,4 @@
-import { sql, session, AuthError, SqlError } from "@elements/app";
+import { session, AuthError, SqlError, db } from "@elements/app";
 
 export const MIN_PASSWORD = 8;
 
@@ -29,11 +29,11 @@ export function signin(email: string, password: string) {
     throw new AuthError("enter your email and password");
   }
 
-  let user = sql<User>(`
+  let user = db.query<User>`
     select id, name from users
      where email = ${address}
        and passwordHash = crypt(${password}, passwordHash)
-  `).first();
+  `.first();
 
   if (!user) {
     throw new AuthError("invalid email or password");
@@ -58,11 +58,11 @@ export function signup(name: string, email: string, password: string) {
   let user: User;
 
   try {
-    user = sql<User>(`
+    user = db.query<User>`
       insert into users (email, name, passwordHash)
            values (${address}, ${displayName}, crypt(${password}, genSalt('bf', 12)))
         returning id, name
-    `).firstOrThrow();
+    `.firstOrThrow();
   } catch (err) {
     if (err instanceof SqlError) {
       throw new AuthError("that email is already registered");

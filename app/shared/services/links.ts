@@ -1,4 +1,4 @@
-import { LiveTable, Channel, session, sql, SqlError, ForbiddenError, ValidationError } from "@elements/app";
+import { LiveTable, Channel, session, sql, SqlError, ForbiddenError, ValidationError, db } from "@elements/app";
 
 export interface Link {
   id: string;
@@ -147,20 +147,20 @@ function ownerOrThrow(userId: string | undefined) {
  * schema migration publishes the running count on the table's channel.
  */
 export let links: LiveTable<Link> = new LiveTable<Link>({
-  select: ({ userId }) => sql<Link>(`
+  select: ({ userId }) => sql`
     select id, userId, slug, url, title, tags, enabled, expiresAt, clicks, lastClickedAt, createdAt from links where userId = ${userId} order by createdAt desc
-  `),
+  `,
 
   insert: (item) => {
     ownerOrThrow(item.userId);
     let url = checkLink(item);
 
     try {
-      return sql<Link>(`
+      return db.query<Link>`
         insert into links (id, userId, slug, url, title, tags, expiresAt)
              values (${item.id}, ${item.userId}, ${item.slug}, ${url}, ${item.title ?? ""}, ${item.tags ?? []}::text[], ${item.expiresAt ?? null})
           returning id, userId, slug, url, title, tags, enabled, expiresAt, clicks, lastClickedAt, createdAt
-      `).firstOrThrow();
+      `.firstOrThrow();
     } catch (err) {
       if (err instanceof SqlError) {
         throw new ValidationError({ slug: [`${item.slug} is taken, try another`] });
@@ -176,7 +176,7 @@ export let links: LiveTable<Link> = new LiveTable<Link>({
     ownerOrThrow(item.userId);
     let url = checkLink(item);
 
-    return sql<Link>(`
+    return db.query<Link>`
       update links
          set url = ${url},
              title = ${item.title},
@@ -186,12 +186,12 @@ export let links: LiveTable<Link> = new LiveTable<Link>({
        where id = ${item.id}
          and userId = ${item.userId}
    returning id, userId, slug, url, title, tags, enabled, expiresAt, clicks, lastClickedAt, createdAt
-    `).firstOrThrow("link not found");
+    `.firstOrThrow("link not found");
   },
 
   delete: (item) => {
     ownerOrThrow(item.userId);
-    sql(`delete from links where id = ${item.id} and userId = ${item.userId}`);
+    db.query`delete from links where id = ${item.id} and userId = ${item.userId}`;
   },
 });
 

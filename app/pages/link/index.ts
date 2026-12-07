@@ -1,4 +1,4 @@
-import { Request, Response, NotFoundError, redirect, session, sql } from "@elements/app";
+import { Request, Response, NotFoundError, redirect, session, db } from "@elements/app";
 import { links, clickEvents } from "#app/shared/services/links";
 import { originOf } from "#app/shared/services/origin";
 import { qrSvg } from "#app/shared/services/qr";
@@ -17,7 +17,7 @@ export default function route(req: Request, res: Response) {
   let linkId = req.params.id;
 
   let owned = UUID.test(linkId)
-    ? sql<{ slug: string }>(`select slug from links where id = ${linkId} and userId = ${userId}`).first()
+    ? db.query<{ slug: string }>`select slug from links where id = ${linkId} and userId = ${userId}`.first()
     : undefined;
 
   if (!owned) {

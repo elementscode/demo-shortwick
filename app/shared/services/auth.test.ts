@@ -1,4 +1,4 @@
-import { test, assert, equal, session, sql, AuthError } from "@elements/app";
+import { test, assert, equal, session, AuthError, db } from "@elements/app";
 import { signin, signup } from "./auth";
 
 async function authError(fn: () => void | Promise<void>): Promise<string> {
@@ -16,7 +16,7 @@ test("auth", () => {
   test("signup stores a lowercased email and signs in", () => {
     signup("Ada", " Ada@Example.com ", "longenough");
 
-    equal(sql(`select email from users where email = 'ada@example.com'`).firstOrThrow().email, "ada@example.com");
+    equal(db.query`select email from users where email = 'ada@example.com'`.firstOrThrow().email, "ada@example.com");
     equal(session.get("userName"), "Ada");
   });
 

@@ -1,4 +1,4 @@
-import { Request, Response, NotFoundError, session, sql } from "@elements/app";
+import { Request, Response, NotFoundError, session, db } from "@elements/app";
 import { deflateSync } from "zlib";
 import { qrMatrix } from "#app/shared/services/qr";
 import { originOf } from "#app/shared/services/origin";
@@ -74,9 +74,9 @@ export function qrPng(text: string, scale: number = 16): Buffer {
 export default function serveQr(req: Request, res: Response) {
   session.isLoggedInOrThrow();
 
-  let link = sql<{ slug: string }>(`
+  let link = db.query<{ slug: string }>`
     select slug from links where id = ${req.params.id} and userId = ${session.getOrThrow("userId")}
-  `).first();
+  `.first();
 
   if (!link) {
     throw new NotFoundError("link not found");

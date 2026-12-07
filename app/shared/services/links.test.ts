@@ -1,4 +1,4 @@
-import { test, assert, equal, session, sql, ForbiddenError, ValidationError } from "@elements/app";
+import { test, assert, equal, session, ForbiddenError, ValidationError, db } from "@elements/app";
 import { links, normalizeUrl, parseTags, randomSlug, slugError, linkStatus, Link } from "./links";
 import { makeUser } from "./test-helpers";
 
@@ -56,7 +56,7 @@ test("links", () => {
     let row = links.view({ userId: ada.id }).insert({ slug: "hello", url: "example.com", title: "Hi", tags: ["a"] });
 
     equal(row.url, "https://example.com/");
-    equal(sql(`select count(*)::int as n from links where userId = ${ada.id}`).firstOrThrow().n, 1);
+    equal(db.query`select count(*)::int as n from links where userId = ${ada.id}`.firstOrThrow().n, 1);
   });
 
   test("insert refuses someone else's partition", async () => {
@@ -70,7 +70,7 @@ test("links", () => {
   test("insert refuses a taken slug with a field error", async () => {
     let ada = makeUser("ada@test.dev");
     let grace = makeUser("grace@test.dev");
-    sql(`insert into links (userId, slug, url) values (${grace.id}, 'taken', 'https://a.io')`);
+    db.query`insert into links (userId, slug, url) values (${grace.id}, 'taken', 'https://a.io')`;
     session.login({ userId: ada.id, userName: ada.name });
 
     await expectThrows(() => links.view({ userId: ada.id }).insert({ slug: "taken", url: "b.io" }), ValidationError);
@@ -83,10 +83,10 @@ test("links", () => {
     let view = links.view({ userId: ada.id });
     let row = view.insert({ slug: "counted", url: "example.com", title: "Counted", tags: [] });
 
-    sql(`update links set clicks = 5 where id = ${row.id}`);
+    db.query`update links set clicks = 5 where id = ${row.id}`;
     view.update({ ...row, clicks: 0, enabled: false });
 
-    let stored = sql<{ clicks: number; enabled: boolean }>(`select clicks, enabled from links where id = ${row.id}`).firstOrThrow();
+    let stored = db.query<{ clicks: number; enabled: boolean }>`select clicks, enabled from links where id = ${row.id}`.firstOrThrow();
     equal(stored.clicks, 5);
     equal(stored.enabled, false);
   });
